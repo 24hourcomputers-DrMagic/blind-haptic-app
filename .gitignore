@@ -39,3 +39,15 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Secrets and store credentials — never commit these
+.env
+.env.*
+!.env.example
+credentials/
+eas-credentials/
+*.keystore
+*.jks
+google-play-service-account.json
+AuthKey_*.p8
+google-services.json

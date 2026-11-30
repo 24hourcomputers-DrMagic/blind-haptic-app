@@ -1,0 +1,378 @@
+{
+  "id": "braille-starter-v1",
+  "version": "1.0.0",
+  "title": "Braille starter pack",
+  "language": "en",
+  "ageRange": {
+    "min": 4,
+    "max": 18
+  },
+  "voiceNavigable": true,
+  "items": [
+    {
+      "id": "letter-A",
+      "spoken": "Letter A",
+      "print": "A",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-B",
+      "spoken": "Letter B",
+      "print": "B",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-C",
+      "spoken": "Letter C",
+      "print": "C",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-D",
+      "spoken": "Letter D",
+      "print": "D",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-E",
+      "spoken": "Letter E",
+      "print": "E",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-F",
+      "spoken": "Letter F",
+      "print": "F",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-G",
+      "spoken": "Letter G",
+      "print": "G",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-H",
+      "spoken": "Letter H",
+      "print": "H",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-I",
+      "spoken": "Letter I",
+      "print": "I",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-J",
+      "spoken": "Letter J",
+      "print": "J",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-K",
+      "spoken": "Letter K",
+      "print": "K",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-L",
+      "spoken": "Letter L",
+      "print": "L",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-M",
+      "spoken": "Letter M",
+      "print": "M",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-N",
+      "spoken": "Letter N",
+      "print": "N",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-O",
+      "spoken": "Letter O",
+      "print": "O",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-P",
+      "spoken": "Letter P",
+      "print": "P",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-Q",
+      "spoken": "Letter Q",
+      "print": "Q",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-R",
+      "spoken": "Letter R",
+      "print": "R",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-S",
+      "spoken": "Letter S",
+      "print": "S",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-T",
+      "spoken": "Letter T",
+      "print": "T",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-U",
+      "spoken": "Letter U",
+      "print": "U",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-V",
+      "spoken": "Letter V",
+      "print": "V",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-W",
+      "spoken": "Letter W",
+      "print": "W",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-X",
+      "spoken": "Letter X",
+      "print": "X",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-Y",
+      "spoken": "Letter Y",
+      "print": "Y",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "letter-Z",
+      "spoken": "Letter Z",
+      "print": "Z",
+      "hapticHint": "morse-or-braille-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "digit-0",
+      "spoken": "Number 0",
+      "print": "0",
+      "hapticHint": "morse-digit",
+      "voiceNavigable": true
+    },
+    {
+      "id": "digit-1",
+      "spoken": "Number 1",
+      "print": "1",
+      "hapticHint": "morse-digit",
+      "voiceNavigable": true
+    },
+    {
+      "id": "digit-2",
+      "spoken": "Number 2",
+      "print": "2",
+      "hapticHint": "morse-digit",
+      "voiceNavigable": true
+    },
+    {
+      "id": "digit-3",
+      "spoken": "Number 3",
+      "print": "3",
+      "hapticHint": "morse-digit",
+      "voiceNavigable": true
+    },
+    {
+      "id": "digit-4",
+      "spoken": "Number 4",
+      "print": "4",
+      "hapticHint": "morse-digit",
+      "voiceNavigable": true
+    },
+    {
+      "id": "digit-5",
+      "spoken": "Number 5",
+      "print": "5",
+      "hapticHint": "morse-digit",
+      "voiceNavigable": true
+    },
+    {
+      "id": "digit-6",
+      "spoken": "Number 6",
+      "print": "6",
+      "hapticHint": "morse-digit",
+      "voiceNavigable": true
+    },
+    {
+      "id": "digit-7",
+      "spoken": "Number 7",
+      "print": "7",
+      "hapticHint": "morse-digit",
+      "voiceNavigable": true
+    },
+    {
+      "id": "digit-8",
+      "spoken": "Number 8",
+      "print": "8",
+      "hapticHint": "morse-digit",
+      "voiceNavigable": true
+    },
+    {
+      "id": "digit-9",
+      "spoken": "Number 9",
+      "print": "9",
+      "hapticHint": "morse-digit",
+      "voiceNavigable": true
+    },
+    {
+      "id": "punct-period",
+      "spoken": "period",
+      "print": ".",
+      "hapticHint": "punctuation-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "punct-comma",
+      "spoken": "comma",
+      "print": ",",
+      "hapticHint": "punctuation-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "punct-question mark",
+      "spoken": "question mark",
+      "print": "?",
+      "hapticHint": "punctuation-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "punct-exclamation point",
+      "spoken": "exclamation point",
+      "print": "!",
+      "hapticHint": "punctuation-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "punct-apostrophe",
+      "spoken": "apostrophe",
+      "print": "'",
+      "hapticHint": "punctuation-dots",
+      "voiceNavigable": true
+    },
+    {
+      "id": "g2-and",
+      "spoken": "Contraction and",
+      "print": "and",
+      "hapticHint": "grade2-starter",
+      "voiceNavigable": true
+    },
+    {
+      "id": "g2-for",
+      "spoken": "Contraction for",
+      "print": "for",
+      "hapticHint": "grade2-starter",
+      "voiceNavigable": true
+    },
+    {
+      "id": "g2-of",
+      "spoken": "Contraction of",
+      "print": "of",
+      "hapticHint": "grade2-starter",
+      "voiceNavigable": true
+    },
+    {
+      "id": "g2-the",
+      "spoken": "Contraction the",
+      "print": "the",
+      "hapticHint": "grade2-starter",
+      "voiceNavigable": true
+    },
+    {
+      "id": "g2-with",
+      "spoken": "Contraction with",
+      "print": "with",
+      "hapticHint": "grade2-starter",
+      "voiceNavigable": true
+    },
+    {
+      "id": "g2-child",
+      "spoken": "Contraction child",
+      "print": "child",
+      "hapticHint": "grade2-starter",
+      "voiceNavigable": true
+    },
+    {
+      "id": "g2-shall",
+      "spoken": "Contraction shall",
+      "print": "shall",
+      "hapticHint": "grade2-starter",
+      "voiceNavigable": true
+    },
+    {
+      "id": "g2-this",
+      "spoken": "Contraction this",
+      "print": "this",
+      "hapticHint": "grade2-starter",
+      "voiceNavigable": true
+    },
+    {
+      "id": "g2-which",
+      "spoken": "Contraction which",
+      "print": "which",
+      "hapticHint": "grade2-starter",
+      "voiceNavigable": true
+    },
+    {
+      "id": "g2-out",
+      "spoken": "Contraction out",
+      "print": "out",
+      "hapticHint": "grade2-starter",
+      "voiceNavigable": true
+    },
+    {
+      "id": "g2-still",
+      "spoken": "Contraction still",
+      "print": "still",
+      "hapticHint": "grade2-starter",
+      "voiceNavigable": true
+    }
+  ],
+  "checksum": "834a32badfd9fe84a30b6c9987a21112ca601eb6ef6a13ced1b770e24321e3eb"
+}
