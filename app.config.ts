@@ -14,6 +14,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   icon: './assets/icon.png',
   userInterfaceStyle: 'dark',
   scheme: 'hapticletters',
+  experiments: {
+    baseUrl: '/blind-haptic-app',
+  },
   ios: {
     supportsTablet: true,
     bundleIdentifier: 'com.drmagic.blindhapticapp',

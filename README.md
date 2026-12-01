@@ -1,149 +1,75 @@
 # Haptic Letters
 
-A voice-first accessibility app for blind and low-vision children and adults. It teaches letters, numbers, and short phrases through an eight-quadrant keyboard, spoken guidance, distinctive sounds, and haptic patterns. It also includes a large-text finger-reading mode, a parent dashboard, and voice-composed messages with confirmed photo descriptions.
+A one-screen learning app for blind and low-vision users, and simple enough that a seeing adult can use it with no instructions.
 
-Shared TypeScript core, with two production build profiles: iOS (App Store) and Android (Google Play). See [docs/RELEASE.md](docs/RELEASE.md) and [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
+The whole app is **six quadrants** that fill the display, including the bottom edge, the area under a status bar or notch, and the home-indicator strip. There are no menus, modes, bars, or extra screens, and no dead zones. Touch anywhere and you are in one of the six. The first touch speaks the name immediately. A second touch uses it.
 
-**Repository:** https://github.com/24hourcomputers-DrMagic/blind-haptic-app
+The earlier web demo could leave a limited hit area at the bottom: the old multi-screen UI had a command bar and Listen/Stop row, and on the web the page root often did not fill the viewport (`100vh` and an unsized `#root`). This build uses one full-window touch layer (`position: fixed; inset: 0; height: 100dvh`) measured from the actual window size.
+
+**Repository:** https://github.com/24hourcomputers-DrMagic/blind-haptic-app  
+**Web demo:** https://24hourcomputers-drmagic.github.io/blind-haptic-app/
+
+## The six quadrants
+
+Two rows of three, edge to edge:
+
+```
+┌──────────────────┬──────────────────┬──────────────────┐
+│     Letters      │     Numbers      │     Phrases      │
+│    (top left)    │   (top center)   │    (top right)   │
+├──────────────────┼──────────────────┼──────────────────┤
+│      Repeat      │       Yes        │       Help       │
+│   (bottom left)  │  (bottom center) │  (bottom right)  │
+└──────────────────┴──────────────────┴──────────────────┘
+```
+
+- **Letters / Numbers / Phrases** — first touch hears the name; second touch starts or continues that lesson (the next letter, number, or phrase).
+- **Repeat** — hear the current letter, number, phrase, or question again.
+- **Yes** — if the app asked a yes/no question, this answers yes; otherwise it means “I know this, next.” You can also **say no**.
+- **Help** — hears where you are and how the six squares work. **Hold Help for about two seconds** for SOS (rising sound, it will say “keep holding for SOS”).
+
+You can also speak: letters, numbers, phrases, repeat, yes, no, next, help, where am I, set my emergency contact, call 911, SOS.
 
 ## How to run
 
 ```bash
 npm install
 npx expo start
-```
-
-Then open the project in Expo Go for a limited preview, or create a development build for speech recognition, the Android notification listener, and full native permissions.
-
-```bash
-npm run typecheck
 npm test
+npm run typecheck
 ```
 
-Regenerate earcons (optional):
+## SOS
 
-```bash
-npm run cues
+Hold **Help** for two seconds (or say “SOS”). The same six squares temporarily become:
+
+```
+┌──────────────────┬──────────────────┬──────────────────┐
+│     Call 911     │  Call my contact │ Share my location│
+├──────────────────┼──────────────────┼──────────────────┤
+│      Repeat      │    Cancel SOS    │       Help       │
+└──────────────────┴──────────────────┴──────────────────┘
 ```
 
-## Architecture
+The app says “SOS is active,” plays a loud repeating beacon, and vibrates until you cancel. 911 is the emergency number in Canada. A contact can be set by voice (“set my emergency contact,” or when you first choose Call my contact). Location is spoken and then offered in the phone’s message sheet — you must tap Send yourself. This is **not** a substitute for emergency services. The beacon only runs while the app is open. iOS (and Android without a special SMS permission) cannot dial or text silently; the system may ask you to confirm.
 
-- `App.tsx` — voice-first shell: routes, announcements, command handling, persistent Help / Repeat / Back / Home.
-- `src/lessons/` — alphabet, numbers, phrases, reading passages, local progress, streaks, and accuracy.
-- `src/haptics/` — central haptic map (Morse letters and digits, quadrant patterns, word signatures) plus the playback engine.
-- `src/sounds/` — central earcon map, stereo-panned quadrant cues, playback through expo-av.
-- `src/voice/commands.ts` — spoken and typed command grammar.
-- `src/speech/` — text-to-speech (rate and voice) and speech-to-text abstraction.
-- `src/braille/grade1.ts` — English Grade 1 text-to-dots mapping. Displays are OS/screen-reader mediated.
-- `src/photo/` — photo description state machine and pluggable describers.
-- `src/compose/` — message compose and the send-confirmation gate.
-- `src/platform/PlatformFeatures.ts` — iOS vs Android behavior.
-- `src/parent/` — simple math gate for the parent dashboard and sensitive settings.
-- `modules/notification-reader/` — Android `NotificationListenerService` (dev/production build, explicit permission and consent). iOS stub is intentionally unsupported.
-- Progress and settings are stored with AsyncStorage only. There is no cloud account.
+If location permission is denied, the app says so and still offers 911 and your contact.
 
-## Voice is primary
+## What was removed from the UI
 
-Every screen announces itself. Every important action is confirmed by speech, a sound cue, and (where useful) haptics. The persistent command set works everywhere:
+The earlier multi-screen app (eight quadrants, menus, settings, tutorial, dashboard, journal, marketplace, camera navigation, compose, and large-text reading mode) is **out of the runtime path**. The old root app is in `archive/legacy-eight-quadrant/`. Large-text finger-reading needed its own mode, so it is not in this screen. Reusable libraries (haptics, lesson content, pack schema, and so on) stay under `src/` for tests and later use. See `archive/README.md` and `docs/FEATURE_STATUS.md`.
 
-- **help** — hear what this screen can do
-- **repeat** — hear the last announcement again
-- **back** — previous screen
-- **home** — eight-quadrant letter keyboard
+## Accessibility
 
-You can also type those commands in the bar at the bottom if speech recognition is not available.
+Each quadrant is a button with an `accessibilityLabel` (name and position). With VoiceOver or TalkBack off, a direct touch speaks at once and a second touch activates. With a screen reader on, explore-by-touch uses the system, and a double-tap activates. On Help, a long hold (or saying “SOS”) starts SOS.
 
-## Eight-quadrant keyboard
+## Tests
 
-Two rows of four, filling the main area of the screen. Slide to explore (the app announces position, texture, and contents). Double tap to open. Each quadrant has:
+Hit-mapping is checked on several screen sizes, including corners and edges, so no point falls outside a quadrant. Touch speech/activation, lesson state, and the SOS state machine (hold, activate, cancel, 911, no-contact fallback, location fallback) are unit tested.
 
-| Quadrant | Position | Texture | Letters | Stereo pan |
-| --- | --- | --- | --- | --- |
-| 1 | Top left | Smooth | A B C | Hard left, brighter |
-| 2 | Top, second from the left | Ridged | D E F | Mid-left, brighter |
-| 3 | Top, second from the right | Dotted | G H I | Mid-right, brighter |
-| 4 | Top right | Grooved | J K L | Hard right, brighter |
-| 5 | Bottom left | Bumpy | M N O | Hard left, darker |
-| 6 | Bottom, second from the left | Woven | P Q R | Mid-left, darker |
-| 7 | Bottom, second from the right | Sandy | S T U V | Mid-right, darker |
-| 8 | Bottom right | Ribbed | W X Y Z | Hard right, darker |
+## Honest limits
 
-Spatial audio is **stereo pan plus a brightness/level elevation cue**, baked into bundled WAV files. It is not HRTF 3D. Headphones work best; the phone speaker has a weaker image, but each quadrant still has a unique pitch and rhythm. See `src/sounds/spatial.ts`.
-
-## Lesson flow
-
-Lessons ask a yes/no question after playing a haptic (and, for phrases, a word signature). Quadrants on the question screen are Yes, No, Next, Skip, Repeat, Hint, Reading, and Back — also usable by voice.
-
-Progress (letters, numbers, phrases), streaks, time, and accuracy stay on the device. The parent dashboard is behind a short spoken or typed math question.
-
-## Haptic mapping
-
-Letters and digits use **International Morse code** (unique pulse/pause pattern per character). Braille dot-counts are not unique, so they are not used to identify a letter by vibration. Word signatures in reading mode are: a start tick, Morse of the first letter, length pulses (capped at 8), Morse of the last letter.
-
-- **Android** honors millisecond patterns via `Vibration.vibrate`.
-- **iOS** through `expo-haptics` can only approximate a dot as a Light impact and a dash as a Heavy impact, with delays. The rhythm is recognizable but less precise.
-
-The tables live in `src/haptics/mapping.ts` and `src/haptics/numbers.ts`.
-
-## Sound-cue map
-
-Bundled stereo WAVs in `assets/cues/`, generated by `scripts/generate-cues.py`, documented in `src/sounds/cueMap.ts`. There is a distinct cue for each of the eight quadrants, for actions (yes, no, next, skip, back, repeat, hint, home), and for states (welcome, question, correct, incorrect, complete, listen start/stop, error).
-
-## Speech recognition and offline use
-
-Lessons, earcons, haptics, Braille maps, and progress work **fully offline**.
-
-Speech-to-text uses `expo-speech-recognition` and **needs a development or production build** (not fully available in Expo Go). On-device recognition is the default and needs a downloaded language pack. Cloud STT is off unless a parent enables it.
-
-Text-to-speech uses the operating system voice (`expo-speech`). Rate and voice are adjustable by voice and saved locally. Incoming message read-aloud uses the same rate and voice settings.
-
-If recognition is missing, the typed command bar is the fallback.
-
-## Photo descriptions and sending messages
-
-1. Pick or take a photo (`expo-image-picker`).
-2. The app generates a description **before** attach or send, through a pluggable describer.
-3. The online describer is optional and uses a **parent-configured endpoint and key stored only on the device**. No API keys are committed. The app warns that the photo will leave the device, notes that photos of people are sensitive, and waits for a yes — or for “offline” to dictate a description by voice.
-4. There is no bundled on-device vision model. The offline path asks the user to describe the photo by voice.
-5. The description is read aloud. The user can say yes, no, edit, or dictate.
-6. Compose by voice: recipient from contacts (spoken name) or a spoken email/phone, dictated body, optional photo, confirmed description included as alt text in the body.
-7. Spoken read-back: “Ready to send to X, say yes to send.” **Nothing is sent without that explicit yes.** After yes, the draft is handed to the system mail or SMS composer. The OS may still show its own Send button. Neither iOS nor Android lets a third-party app silently send SMS or email.
-
-## Incoming message read-aloud
-
-- **Android:** a Notification Listener service can read SMS-package notifications aloud after the user grants Notification access in system settings **and** a parent enables consent. Requires a dev or production build, not Expo Go. Default filter is known SMS/messaging packages only.
-- **iOS:** third-party apps cannot read incoming SMS or iMessage. The app explains how to use Apple’s **Announce Notifications** and Siri (Settings → Accessibility → Spoken Content). This is a hard platform limit, not a missing feature we can add later in the same way.
-
-## Braille displays
-
-The app does not talk to a refreshable display directly. VoiceOver and TalkBack send `accessibilityLabel` text to a connected display. A Grade 1 letter/number mapping module is included for education and tests (`src/braille/grade1.ts`).
-
-## Builds
-
-Configured, not built, not submitted. Placeholder bundle IDs: `com.drmagic.blindhapticapp`. EAS profiles: `preview`, `ios-production`, `android-production`. Do not commit secrets or keystores. See [docs/RELEASE.md](docs/RELEASE.md) and [docs/STORE_LISTING.md](docs/STORE_LISTING.md).
-
-## Find my phone
-
-Added in this pass. Say **find my phone** or **help me find my phone** to play a beacon while the app is open. Say **stop find my phone** to stop. This cannot ring a phone that is off, offline, or force-closed. Use Apple Find My or Google Find Hub when the app is closed. Details: [docs/FIND_MY_PHONE.md](docs/FIND_MY_PHONE.md).
-
-## Location updates
-
-Say **set location updates to two minutes** (or 30 seconds, 60 seconds, five minutes, ten minutes) or **turn off location updates**. Say **where am I** anytime. Periodic read-outs wait for SOS, hazard, and direction announcements, and say “still at…” if you have not moved. Location is spoken on the device only, never shared by this feature. Foreground permission is the default; background “always” access is documented, not on by default. Headphones are safer in public.
-
-## Feature status
-
-See [docs/FEATURE_STATUS.md](docs/FEATURE_STATUS.md) for an honest table of every feature (implemented, needs a device, stub, or platform-limited). Wake word and a live lesson marketplace are **not** fully shipped; the starter Braille pack and pack validator are.
-
-## Known limitations
-
-- Speech recognition and the Android notification reader need a development or production build.
-- iOS custom haptics are an approximation.
-- Spatial audio is stereo, not true 3D.
-- iOS cannot read incoming messages.
-- Sending mail or SMS always goes through a system sheet after the in-app yes.
-- Online photo description needs a host and key the caller provides; nothing is bundled.
-- Icon and splash are placeholders.
-- Expo Go will not exercise every native path.
+Speech and haptics feel their best on a real phone. Spoken answers need a development or production build (and a microphone); they may be unavailable in Expo Go or some browsers. Spatial earcons and vibration are supporting cues only. SOS cannot call or text if the phone is off, and it cannot bypass the system confirm sheet.
 
 ## License
 

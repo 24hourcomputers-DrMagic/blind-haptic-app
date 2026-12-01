@@ -51,3 +51,6 @@ eas-credentials/
 google-play-service-account.json
 AuthKey_*.p8
 google-services.json
+
+# local web export
+dist-web/
