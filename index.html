@@ -3,24 +3,31 @@
   <head>
     <meta charset="utf-8" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <!-- maximum-scale + user-scalable=no: Android Chrome otherwise treats the
+         full-screen board as a zoomable document and steals single taps for
+         pinch / double-tap zoom. Zoom would also break the hit map. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, shrink-to-fit=no" />
     <title>Haptic Letters</title>
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
-      /* These styles make the body full-height */
       html,
       body {
         height: 100%;
       }
-      /* These styles disable body scrolling if you are using <ScrollView> */
       body {
         overflow: hidden;
       }
-      /* These styles make the root element full-height */
       #root {
         display: flex;
         height: 100%;
         flex: 1;
+      }
+      html, body, #root, #root * {
+        touch-action: none;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+        overscroll-behavior: none;
       }
     </style>
   <link rel="icon" href="/blind-haptic-app/favicon.ico"/></head>
@@ -30,6 +37,6 @@
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-  <script src="/blind-haptic-app/_expo/static/js/web/index-2330a5b497d750cf46c536bc979566de.js" defer></script>
+  <script src="/blind-haptic-app/_expo/static/js/web/index-489d9a55949967a83e01290f7407c711.js" defer></script>
 </body>
 </html>
