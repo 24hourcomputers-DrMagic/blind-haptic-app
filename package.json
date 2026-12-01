@@ -45,6 +45,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:web": "node scripts/web-touch-check.mjs",
     "cues": "python3 scripts/generate-cues.py"
   },
   "private": true,

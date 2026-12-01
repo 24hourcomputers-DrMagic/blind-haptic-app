@@ -22,12 +22,19 @@ import { encodeWord } from './src/haptics/mapping';
 import { getCurrentFix } from './src/location/getFix';
 import { playCue } from './src/sounds/playCue';
 import type { CueId } from './src/sounds/cueMap';
-import { speak as speakRaw, stopSpeaking } from './src/speech/speak';
+import { speak as speakRaw, unlockSpeechForGesture } from './src/speech/speak';
+import { startVoiceWatch, type WebSpeechSynth } from './src/speech/webSpeech';
 import { startListening, stopListening } from './src/speech/listen';
 import { startBeacon, stopBeacon, tickBeacon, type BeaconState } from './src/findphone/beacon';
 import { colors, typography } from './src/theme';
-import { quadrantAt, type SixId } from './src/six/hitMap';
+import { type SixId } from './src/six/hitMap';
 import { WEB_FULLSCREEN_CSS, layerSize } from './src/six/layerSize';
+import {
+  applyWebViewport,
+  quadrantFromInput,
+  shouldIgnoreDuplicateTouchStart,
+  usesDirectTouch,
+} from './src/six/webTouch';
 import {
   HELP_SPOKEN,
   LEARNING_QUADRANTS,
@@ -63,7 +70,6 @@ import type { Letter } from './src/types';
 const CONTACT_KEY = 'haptic-letters/emergency-contact-v1';
 
 async function speakNow(text: string, urgent = false): Promise<void> {
-  stopSpeaking();
   recordTestHook({ lastSpoken: text });
   await speakRaw(text, { interrupt: true, rate: urgent ? 0.95 : 0.95 });
 }
@@ -92,20 +98,32 @@ export default function App() {
   const [screenReader, setScreenReader] = useState(false);
   const [lesson, setLesson] = useState<LessonState>(startLesson());
   const [sos, setSos] = useState<SosState>(startSosState());
+  const [caption, setCaption] = useState('');
+  const [activeId, setActiveId] = useState<SixId | null>(null);
   const lessonRef = useRef(lesson);
   const sosRef = useRef(sos);
   lessonRef.current = lesson;
   sosRef.current = sos;
+  const announce = async (text: string, urgent = false): Promise<void> => {
+    setCaption(text);
+    await speakNow(text, urgent);
+  };
   const touchRef = useRef<TouchState>(startTouchState());
   const holdTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const beaconRef = useRef<BeaconState>(stopBeacon());
   const beaconTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    AccessibilityInfo.isScreenReaderEnabled()
-      .then(setScreenReader)
-      .catch(() => undefined);
-    const sub = AccessibilityInfo.addEventListener('screenReaderChanged', setScreenReader);
+    // react-native-web's isScreenReaderEnabled() always resolves to true,
+    // which used to strip every touch handler after mount. Only trust the
+    // native API.
+    let sub: { remove: () => void } | undefined;
+    if (Platform.OS !== 'web') {
+      AccessibilityInfo.isScreenReaderEnabled()
+        .then(setScreenReader)
+        .catch(() => undefined);
+      sub = AccessibilityInfo.addEventListener('screenReaderChanged', setScreenReader);
+    }
     AsyncStorage.getItem(CONTACT_KEY)
       .then((raw) => {
         if (!raw) return;
@@ -117,7 +135,7 @@ export default function App() {
         }
       })
       .catch(() => undefined);
-    return () => sub.remove();
+    return () => sub?.remove();
   }, []);
 
   useEffect(() => {
@@ -143,10 +161,15 @@ export default function App() {
         document.head.appendChild(style);
       }
       document.documentElement.style.background = '#0a0a0b';
+      applyWebViewport();
+      const stopVoices = window.speechSynthesis
+        ? startVoiceWatch(window.speechSynthesis as unknown as WebSpeechSynth)
+        : () => undefined;
       window.addEventListener('resize', readWindow);
       window.visualViewport?.addEventListener('resize', readWindow);
       return () => {
         dim.remove();
+        stopVoices();
         window.removeEventListener('resize', readWindow);
         window.visualViewport?.removeEventListener('resize', readWindow);
       };
@@ -157,7 +180,7 @@ export default function App() {
   const applySosEffects = useCallback(async (effects: ReturnType<typeof reduceSos>['effects']) => {
     for (const effect of effects) {
       if (effect.type === 'speak') {
-        await speakNow(effect.text, effect.urgent);
+        await announce(effect.text, effect.urgent);
       }
       if (effect.type === 'start-beacon') {
         startSosBeacon();
@@ -180,7 +203,7 @@ export default function App() {
             await Linking.openURL(url);
           }
         } catch {
-          await speakNow('I could not open a message sheet on this device.');
+          await announce('I could not open a message sheet on this device.');
         }
       }
       if (effect.type === 'request-location') {
@@ -290,7 +313,7 @@ export default function App() {
     lessonRef.current = next;
     setLesson(next);
     playItemHaptic(next);
-    await speakNow(next.lastSpoken);
+    await announce(next.lastSpoken);
     listenForUtterance();
   };
 
@@ -316,7 +339,9 @@ export default function App() {
   };
 
   const handleTouchDown = async (id: SixId) => {
+    unlockSpeechForGesture();
     recordTestHook({ lastQuadrant: id });
+    setActiveId(id);
     const now = Date.now();
     const result = onTouchDown(touchRef.current, id, now);
     touchRef.current = result.state;
@@ -331,13 +356,12 @@ export default function App() {
     }
     const sosMode = sosRef.current.step === 'active' || sosRef.current.step === 'awaiting-contact';
     const name = sosMode ? sosAnnouncement(id) : learningAnnouncement(id);
-    // Speech first and immediately; replace anything still speaking.
+    // Speech first and immediately, in this same user-gesture turn.
     if (result.activate) {
-      await speakNow(name);
-      const role = (sosMode ? LEARNING_QUADRANTS[id].role : LEARNING_QUADRANTS[id].role) as SixRole;
-      await activateRole(role);
+      await announce(name);
+      await activateRole(LEARNING_QUADRANTS[id].role);
     } else {
-      void speakNow(name);
+      void announce(name);
     }
   };
 
@@ -354,8 +378,12 @@ export default function App() {
   };
 
   const hit = (event: GestureResponderEvent): SixId | null => {
-    if (size.width <= 0 || size.height <= 0) return null;
-    return quadrantAt(event.nativeEvent.locationX, event.nativeEvent.locationY, size.width, size.height);
+    const node =
+      Platform.OS === 'web' && typeof document !== 'undefined'
+        ? document.querySelector('[data-testid="six-quadrant-layer"]')
+        : null;
+    const rect = node ? node.getBoundingClientRect() : null;
+    return quadrantFromInput(event as never, rect, size);
   };
 
   const listenForUtterance = () => {
@@ -404,7 +432,7 @@ export default function App() {
       lessonRef.current = next;
       setLesson(next);
       playItemHaptic(next);
-      await speakNow(next.lastSpoken);
+      await announce(next.lastSpoken);
       return;
     }
     if (command.type === 'next') {
@@ -413,7 +441,7 @@ export default function App() {
         lessonRef.current = next;
         setLesson(next);
         playItemHaptic(next);
-        await speakNow(next.lastSpoken);
+        await announce(next.lastSpoken);
       }
       return;
     }
@@ -423,18 +451,72 @@ export default function App() {
   };
 
   const sosMode = sos.step === 'active' || sos.step === 'awaiting-contact';
-  const parentHandlers = screenReader
-    ? {}
-    : {
-        onStartShouldSetResponder: () => true,
-        onMoveShouldSetResponder: () => true,
-        onResponderGrant: (event: GestureResponderEvent) => {
-          const id = hit(event);
-          if (id) void handleTouchDown(id);
-        },
-        onResponderRelease: () => handleTouchUp(),
-        onResponderTerminate: () => handleTouchUp(),
-      };
+  const directTouch = usesDirectTouch(Platform.OS, screenReader);
+  const handleTouchDownRef = useRef(handleTouchDown);
+  const handleTouchUpRef = useRef(handleTouchUp);
+  const sizeRef = useRef(size);
+  handleTouchDownRef.current = handleTouchDown;
+  handleTouchUpRef.current = handleTouchUp;
+  sizeRef.current = size;
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const node = document.querySelector('[data-testid="six-quadrant-layer"]');
+    if (!node) return;
+    const pointFrom = (event: Event): SixId | null => {
+      const rect = node.getBoundingClientRect();
+      return quadrantFromInput(event as never, rect, sizeRef.current);
+    };
+    const onDown = (event: Event) => {
+      if (shouldIgnoreDuplicateTouchStart(event.type, typeof PointerEvent !== 'undefined')) {
+        return;
+      }
+      if (event.type === 'touchstart' || event.type === 'touchmove' || event.type === 'pointerdown') {
+        event.preventDefault();
+      }
+      const id = pointFrom(event);
+      if (id) void handleTouchDownRef.current(id);
+    };
+    const onUp = () => handleTouchUpRef.current();
+    const prevent = (event: Event) => event.preventDefault();
+    const downOpts: AddEventListenerOptions = { capture: true, passive: false };
+    node.addEventListener('pointerdown', onDown, downOpts);
+    node.addEventListener('touchstart', onDown, downOpts);
+    node.addEventListener('pointerup', onUp, true);
+    node.addEventListener('pointercancel', onUp, true);
+    node.addEventListener('touchend', onUp, true);
+    node.addEventListener('touchcancel', onUp, true);
+    node.addEventListener('touchmove', prevent, { capture: true, passive: false });
+    node.addEventListener('contextmenu', prevent, true);
+    node.addEventListener('gesturestart', prevent, true);
+    return () => {
+      node.removeEventListener('pointerdown', onDown, downOpts);
+      node.removeEventListener('touchstart', onDown, downOpts);
+      node.removeEventListener('pointerup', onUp, true);
+      node.removeEventListener('pointercancel', onUp, true);
+      node.removeEventListener('touchend', onUp, true);
+      node.removeEventListener('touchcancel', onUp, true);
+      node.removeEventListener('touchmove', prevent, { capture: true } as AddEventListenerOptions);
+      node.removeEventListener('contextmenu', prevent, true);
+      node.removeEventListener('gesturestart', prevent, true);
+    };
+  }, []);
+
+  // On web we drive input from the native listeners above so a single press
+  // is not handled twice. Native (non-web) still uses the responder system.
+  const parentHandlers =
+    Platform.OS !== 'web' && directTouch
+      ? {
+          onStartShouldSetResponder: () => true,
+          onMoveShouldSetResponder: () => true,
+          onResponderGrant: (event: GestureResponderEvent) => {
+            const id = hit(event);
+            if (id) void handleTouchDown(id);
+          },
+          onResponderRelease: () => handleTouchUp(),
+          onResponderTerminate: () => handleTouchUp(),
+        }
+      : {};
 
   return (
     <View
@@ -462,8 +544,9 @@ export default function App() {
                 width: `${100 / 3}%`,
                 height: '50%',
               },
+              activeId === id ? styles.cellActive : null,
             ]}
-            pointerEvents={screenReader ? 'auto' : 'none'}
+            pointerEvents={directTouch ? 'none' : 'auto'}
             accessible
             accessibilityRole="button"
             accessibilityLabel={`${info.name}, ${info.position}`}
@@ -492,12 +575,27 @@ export default function App() {
                 }
               : {})}
           >
-            <Text style={styles.label} accessibilityElementsHidden importantForAccessibility="no">
+            <Text
+              style={styles.label}
+              pointerEvents="none"
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+            >
               {info.label}
             </Text>
           </View>
         );
       })}
+      {caption ? (
+        <Text
+          style={styles.caption}
+          pointerEvents="none"
+          accessibilityLiveRegion="assertive"
+          accessibilityElementsHidden={false}
+        >
+          {caption}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -513,7 +611,17 @@ const styles = StyleSheet.create({
     padding: 0,
     backgroundColor: colors.background,
     ...(Platform.OS === 'web'
-      ? ({ position: 'fixed', inset: 0, width: '100%', height: '100dvh', maxHeight: '100dvh' } as object)
+      ? ({
+          position: 'fixed',
+          inset: 0,
+          width: '100%',
+          height: '100dvh',
+          maxHeight: '100dvh',
+          touchAction: 'none',
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+          WebkitTouchCallout: 'none',
+        } as object)
       : {}),
   },
   cell: {
@@ -523,11 +631,30 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    ...(Platform.OS === 'web' ? ({ touchAction: 'none', userSelect: 'none' } as object) : {}),
+  },
+  cellActive: {
+    backgroundColor: colors.surfaceRaised,
+    borderColor: colors.accent,
+    borderWidth: 4,
   },
   label: {
     ...typography.display,
     color: colors.text,
     textAlign: 'center',
     paddingHorizontal: 8,
+  },
+  caption: {
+    position: 'absolute',
+    top: '8%',
+    left: '6%',
+    right: '6%',
+    ...typography.title,
+    color: colors.accentText,
+    backgroundColor: colors.accent,
+    textAlign: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    zIndex: 2,
   },
 });

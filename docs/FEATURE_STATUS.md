@@ -1,11 +1,12 @@
 # Feature status
 
-The **shipping UI is only six quadrants on one screen**. Status below is for that app, as of the six-quadrant redesign. Older multi-screen work is archived and is not in the runtime path (`archive/`).
+The **shipping UI is only six quadrants on one screen**. Status below is for that app, as of the six-quadrant redesign plus the web Android-tap and speech fix. Older multi-screen work is archived and is not in the runtime path (`archive/`).
 
 | Feature | Status | Notes |
 | --- | --- | --- |
 | Six-quadrant keyboard (full screen) | Implemented and tested | 2×3 grid fills the display. Hit-map tests cover several sizes, edges, and corners. No menus or extra screens. |
-| Immediate speech on touch | Implemented and tested | First touch always speaks the name; in-flight speech is cancelled. Second tap activates. Needs a device to judge real TTS latency. |
+| Immediate speech on touch | Implemented and tested (logic + web helpers); needs a real device to judge TTS | First touch always speaks the name; in-flight speech is cancelled. Second tap activates. On the web demo, speech uses the browser `speechSynthesis` API synchronously inside the same tap (Android Chrome requires a user gesture, often loads voices late, and can stall after `cancel()` unless `resume()` is called). Playwright mobile emulation can check that `speak()` is called; real Android-Chrome audio was not verified from this environment. |
+| Web demo taps (including Android Chrome) | Implemented and tested in mobile browser emulation; not verified on a physical Android phone | A previous live build dropped all tap handlers after mount because react-native-web's `AccessibilityInfo.isScreenReaderEnabled()` always returns `true`. The board now always uses direct touch on the web (pointer/touch listeners, `touch-action: none`, a viewport of `maximum-scale=1, user-scalable=no` so pinch-zoom cannot steal taps). A short on-screen caption and highlight show what was just spoken; they do not take over any of the hit area (`pointer-events: none`). |
 | Alphabet / numbers / phrases lessons | Implemented and tested | Live entirely inside the six quadrants. Yes answers a quiz or goes to the next item; say “no” for no. |
 | Haptics + pitch cues | Implemented, needs device testing | Per-quadrant earcon and haptic on touch; letter/number/phrase patterns when learning. |
 | Repeat / Help / Where am I | Implemented and tested | Help explains the six squares and the current item. |

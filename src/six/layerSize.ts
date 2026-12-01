@@ -27,9 +27,20 @@ html, body, #root {
   min-height: 100dvh !important;
   overflow: hidden !important;
   background: #0a0a0b !important;
+  touch-action: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  overscroll-behavior: none !important;
 }
 #root {
   position: fixed !important;
   inset: 0 !important;
+}
+#root, #root * {
+  touch-action: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
 }
 `;

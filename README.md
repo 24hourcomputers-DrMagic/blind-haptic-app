@@ -65,11 +65,11 @@ Each quadrant is a button with an `accessibilityLabel` (name and position). With
 
 ## Tests
 
-Hit-mapping is checked on several screen sizes, including corners and edges, so no point falls outside a quadrant. Touch speech/activation, lesson state, and the SOS state machine (hold, activate, cancel, 911, no-contact fallback, location fallback) are unit tested.
+Hit-mapping is checked on several screen sizes, including corners and edges, so no point falls outside a quadrant. Touch speech/activation, lesson state, and the SOS state machine (hold, activate, cancel, 911, no-contact fallback, location fallback) are unit tested. The web demo also has tests for the locked viewport, `touch-action: none`, direct-touch policy (including the react-native-web screen-reader stub), pointer/touch hit mapping, and Android Chrome speech helpers.
 
 ## Honest limits
 
-Speech and haptics feel their best on a real phone. Spoken answers need a development or production build (and a microphone); they may be unavailable in Expo Go or some browsers. Spatial earcons and vibration are supporting cues only. SOS cannot call or text if the phone is off, and it cannot bypass the system confirm sheet.
+Speech and haptics feel their best on a real phone. The web demo speaks through the browser: some browsers stay silent until a first tap, and Android Chrome in particular needs that tap to unlock speech. Spoken answers need a development or production build (and a microphone); they may be unavailable in Expo Go or some browsers. Spatial earcons and vibration are supporting cues only. SOS cannot call or text if the phone is off, and it cannot bypass the system confirm sheet. The live web demo has been checked in mobile browser emulation; it has not been verified on a physical Android phone from this workspace.
 
 ## License
 
