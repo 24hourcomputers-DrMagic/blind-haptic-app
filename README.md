@@ -1,75 +1,87 @@
 # Haptic Letters
 
-A one-screen learning app for blind and low-vision users, and simple enough that a seeing adult can use it with no instructions.
+A voice-first learning and everyday-assistance app for blind and low-vision people. Large, predictable buttons. Every tap speaks and vibrates. A seeing adult can use it with no instructions.
 
-The whole app is **six quadrants** that fill the display, including the bottom edge, the area under a status bar or notch, and the home-indicator strip. There are no menus, modes, bars, or extra screens, and no dead zones. Touch anywhere and you are in one of the six. The first touch speaks the name immediately. A second touch uses it.
-
-The earlier web demo could leave a limited hit area at the bottom: the old multi-screen UI had a command bar and Listen/Stop row, and on the web the page root often did not fill the viewport (`100vh` and an unsized `#root`). This build uses one full-window touch layer (`position: fixed; inset: 0; height: 100dvh`) measured from the actual window size.
+**Brought to you by The Very Best Company, [theverybestcompany.com](https://theverybestcompany.com).**
 
 **Repository:** https://github.com/24hourcomputers-DrMagic/blind-haptic-app  
 **Web demo:** https://24hourcomputers-drmagic.github.io/blind-haptic-app/
 
-## The six quadrants
+## What it is
 
-Two rows of three, edge to edge:
+The display has a **fixed top bar** (Home, Back, Help), a **Menu tab** that opens or closes a left-hand column of large buttons, and a **stage** that fills the rest of the window. There are no dead zones. Help speaks a short guide from any screen. Home always resets to the start screen, even if other state is confused.
 
-```
-┌──────────────────┬──────────────────┬──────────────────┐
-│     Letters      │     Numbers      │     Phrases      │
-│    (top left)    │   (top center)   │    (top right)   │
-├──────────────────┼──────────────────┼──────────────────┤
-│      Repeat      │       Yes        │       Help       │
-│   (bottom left)  │  (bottom center) │  (bottom right)  │
-└──────────────────┴──────────────────┴──────────────────┘
-```
+## Honest feature status
 
-- **Letters / Numbers / Phrases** — first touch hears the name; second touch starts or continues that lesson (the next letter, number, or phrase).
-- **Repeat** — hear the current letter, number, phrase, or question again.
-- **Yes** — if the app asked a yes/no question, this answers yes; otherwise it means “I know this, next.” You can also **say no**.
-- **Help** — hears where you are and how the six squares work. **Hold Help for about two seconds** for SOS (rising sound, it will say “keep holding for SOS”).
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Side panel, Home, Back, Help | Implemented and tested | Help bypasses the screen machine. Guide text is generated from the button catalog. |
+| Letters / Numbers / Phrases lessons | Implemented and tested | Second press starts the lesson. |
+| Camera, descriptive view | Implemented with simple on-device hints | Light, motion, and color only. No cloud vision. Object modes speak an honest fallback. |
+| Tap outside to close camera | Implemented and tested (unit + Playwright when a fake stream is available) | Says “Camera closed,” vibrates, stops tracks, returns home. Opening tap does not close it. |
+| Help me get somewhere | Implemented with injectable geocoder/router | Live demo uses OSM Nominatim + public OSRM walking routes, no API keys. Public servers have rate limits. |
+| Read this for me | Implemented; OCR accuracy measured on generated images | Browser `TextDetector` when present; otherwise a spoken fallback. CLI Tesseract accuracy on clean generated signs is reported in tests. Real camera photos were not measured. |
+| SOS | Implemented and tested (logic) | Hold SOS for two seconds. Not a substitute for emergency services. |
+| Speech and haptics | Implemented; need a real device to judge feel | Web speech is started in the same tap (Android Chrome). |
+| Store / EAS production builds | Configured, not built or submitted | Do not treat this as a store release. |
 
-You can also speak: letters, numbers, phrases, repeat, yes, no, next, help, where am I, set my emergency contact, call 911, SOS.
-
-## How to run
+## Setup
 
 ```bash
 npm install
 npx expo start
+npx expo start --web
 npm test
 npm run typecheck
+npx expo export --platform web --output-dir dist-web
 ```
 
-## SOS
+EAS profiles live in `eas.json`. Production builds need your Apple and Google developer accounts, signing, and a privacy policy. See `docs/RELEASE.md`.
 
-Hold **Help** for two seconds (or say “SOS”). The same six squares temporarily become:
+The web demo is published to GitHub Pages from the `gh-pages` branch, keeping the `/proposal/` folder.
 
-```
-┌──────────────────┬──────────────────┬──────────────────┐
-│     Call 911     │  Call my contact │ Share my location│
-├──────────────────┼──────────────────┼──────────────────┤
-│      Repeat      │    Cancel SOS    │       Help       │
-└──────────────────┴──────────────────┴──────────────────┘
-```
+## Architecture
 
-The app says “SOS is active,” plays a loud repeating beacon, and vibrates until you cancel. 911 is the emergency number in Canada. A contact can be set by voice (“set my emergency contact,” or when you first choose Call my contact). Location is spoken and then offered in the phone’s message sheet — you must tap Send yourself. This is **not** a substitute for emergency services. The beacon only runs while the app is open. iOS (and Android without a special SMS permission) cannot dial or text silently; the system may ask you to confirm.
+The UI (`src/runtime/Shell.tsx`) is a thin shell over a pure state machine (`src/runtime/machine.ts`). Feature code is split so it can be tested without a device:
 
-If location permission is denied, the app says so and still offers 911 and your contact.
+- `src/panel` — button catalog and layout
+- `src/guide` — Help script, generated from the catalog
+- `src/gesture` — first/second press, multi-tap, camera-close grace
+- `src/camera` — session start/stop, frame hints
+- `src/navassist` — geocoding, walking routes, bearings
+- `src/ocr` — text-reading helpers and accuracy
+- `src/platform` — spoken error catalog and permission helpers
+- `src/speech`, `src/haptics` — speech and vibration
+- `src/six`, `src/sos` — lessons and SOS logic
 
-## What was removed from the UI
+Platform adapters (camera, geocoder, router, locator, speech) are functions you can replace in tests.
 
-The earlier multi-screen app (eight quadrants, menus, settings, tutorial, dashboard, journal, marketplace, camera navigation, compose, and large-text reading mode) is **out of the runtime path**. The old root app is in `archive/legacy-eight-quadrant/`. Large-text finger-reading needed its own mode, so it is not in this screen. Reusable libraries (haptics, lesson content, pack schema, and so on) stay under `src/` for tests and later use. See `archive/README.md` and `docs/FEATURE_STATUS.md`.
+## Button layout
 
-## Accessibility
+See [docs/BUTTON_DESIGN.md](docs/BUTTON_DESIGN.md) for the full table. In short:
 
-Each quadrant is a button with an `accessibilityLabel` (name and position). With VoiceOver or TalkBack off, a direct touch speaks at once and a second touch activates. With a screen reader on, explore-by-touch uses the system, and a double-tap activates. On Help, a long hold (or saying “SOS”) starts SOS.
+**Always on top:** Home, Back, Help.
 
-## Tests
+**Menu tab:** open or close the list.
 
-Hit-mapping is checked on several screen sizes, including corners and edges, so no point falls outside a quadrant. Touch speech/activation, lesson state, and the SOS state machine (hold, activate, cancel, 911, no-contact fallback, location fallback) are unit tested. The web demo also has tests for the locked viewport, `touch-action: none`, direct-touch policy (including the react-native-web screen-reader stub), pointer/touch hit mapping, and Android Chrome speech helpers.
+**Panel:** Letters, Numbers, Phrases, Camera, Help me get somewhere, Read this for me, SOS.
+
+**First press** speaks the name and vibrates. **Second press** uses the button (or opens its list). **Home** and **Back** act on the first press. **SOS** starts after a two-second hold. **Help** speaks the guide; a second press stops it or repeats it.
+
+**Gestures:** with the camera on, tap anywhere outside the buttons to close it and hear “Camera closed.” Three quick taps take a picture. Four quick taps start or stop a recording. The tap that opened the camera will not immediately close it.
+
+## Privacy
+
+Camera frames, speech, and location stay on the device or in your browser. The app does not upload images or audio to us. Walking directions and place search, when you ask for them, call the public OpenStreetMap Nominatim and OSRM demo servers — no secret keys are shipped in this app. You can refuse camera, microphone, or location permission; the app will say so and keep Home and Help available.
 
 ## Honest limits
 
-Speech and haptics feel their best on a real phone. The web demo speaks through the browser: some browsers stay silent until a first tap, and Android Chrome in particular needs that tap to unlock speech. Spoken answers need a development or production build (and a microphone); they may be unavailable in Expo Go or some browsers. Spatial earcons and vibration are supporting cues only. SOS cannot call or text if the phone is off, and it cannot bypass the system confirm sheet. The live web demo has been checked in mobile browser emulation; it has not been verified on a physical Android phone from this workspace.
+- This is **not** a replacement for a cane, a guide dog, or official emergency services.
+- Light and motion hints are not reliable distances or object identification.
+- Public geocoding and routing servers can be slow, rate-limited, or down. Indoor GPS is poor.
+- iOS (and many browsers) will not silently place a call or send a text; the system may ask you to confirm.
+- Speech, haptics, camera, and location feel different on a real phone. They have been checked in mobile browser emulation, **not** on a physical Android or iPhone in this pass.
+- Store submission is not done.
 
 ## License
 

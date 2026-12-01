@@ -22,6 +22,4 @@ export function useReduceMotion(): boolean {
   return reduce;
 }
 
-export function motionDuration(reduceMotion: boolean, ms: number): number {
-  return reduceMotion ? 0 : ms;
-}
+export { motionDuration } from './duration';

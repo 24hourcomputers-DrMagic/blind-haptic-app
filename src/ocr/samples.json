@@ -1,0 +1,44 @@
+[
+  {
+    "id": "exit-large",
+    "text": "EXIT",
+    "file": "../../assets/ocr-samples/exit-large.png",
+    "kind": "clean"
+  },
+  {
+    "id": "menu-large",
+    "text": "MENU",
+    "file": "../../assets/ocr-samples/menu-large.png",
+    "kind": "clean"
+  },
+  {
+    "id": "stop-medium",
+    "text": "STOP",
+    "file": "../../assets/ocr-samples/stop-medium.png",
+    "kind": "clean"
+  },
+  {
+    "id": "sentence",
+    "text": "Please keep this door closed.",
+    "file": "../../assets/ocr-samples/sentence.png",
+    "kind": "clean"
+  },
+  {
+    "id": "small",
+    "text": "Gate 4B",
+    "file": "../../assets/ocr-samples/small.png",
+    "kind": "clean"
+  },
+  {
+    "id": "low-contrast",
+    "text": "CAUTION",
+    "file": "../../assets/ocr-samples/low-contrast.png",
+    "kind": "clean"
+  },
+  {
+    "id": "caution-blur",
+    "text": "CAUTION",
+    "file": "../../assets/ocr-samples/caution-blur.png",
+    "kind": "blurred"
+  }
+]

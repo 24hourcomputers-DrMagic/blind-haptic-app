@@ -1,73 +1,33 @@
-# Accessibility audit and navigation map
+# Accessibility audit
 
-Audit date: 30 November 2026 (America/Vancouver). Target: a clean, uncluttered voice-first UI that is easy for blind children and adults, on both iOS and Android.
+Audit of the side-panel web build, run in this environment on 1 December 2026 (America/Vancouver). This is a WCAG-style review of the code, unit tests, and Playwright mobile emulation. **TalkBack and VoiceOver were not run on a real device.**
 
-## Checklist applied to every screen
+Brought to you by The Very Best Company, [theverybestcompany.com](https://theverybestcompany.com).
 
-| Criterion | Standard | Result |
+## What was tested
+
+| Topic | Result | How |
 | --- | --- | --- |
-| Voice guidance | Every screen announces itself; every action confirms | Pass — `screenAnnouncement()` plus confirmations on quiz answers, navigation, compose, and settings |
-| Persistent commands | help / repeat / back / home everywhere, by voice, type, or on-screen buttons | Pass — `PersistentNav` on every screen, same grammar in `parseVoiceCommand` |
-| Large touch targets | Minimum 48–60 dp | Pass — `touchMin` is 56. Quadrants split the remaining screen. Persistent nav, Listen/Stop, and reading words all use a 56 dp minimum |
-| Quadrants fill the screen | Main area is the 2×4 keyboard | Pass — header is a short live-region announcement; the grid uses `flex: 1` |
-| Minimal steps | Fewest possible moves to a lesson or a message | Pass — home opens a letter group in one double tap; quiz is one more double tap; compose is a spoken flow with a single yes to send |
-| Consistent navigation | Same gestures and commands on every screen | Pass — slide to explore, double tap to activate, persistent command set |
-| High contrast | WCAG AAA where text or chrome is visible | Pass for body and muted text, accent-on-background, and Listen button labels (see ratios below) |
-| Screen reader | Correct roles and labels, including Braille-display mediated text | Pass — buttons use `accessibilityRole`, full spoken labels, and hints. Grade 1 mapping is available; displays are driven by the OS screen reader, not a custom driver |
-| Don't block on sight | All features have a spoken path | Pass — typed fallback exists when STT is missing |
+| Touch targets | Pass on 320×568, 390×844, 412×839, and 768×1024, panel open and closed | `layoutFor` / `minTargetSize` — every control is at least 56 dp, larger than the 48 dp minimum |
+| Contrast | Pass | Programmatic WCAG contrast: body and muted text on `#0a0a0b` / `#16161a` meet **7:1 (AAA)**; caption text `#032422` on accent `#2ec4b6`, danger, and focus yellow meet **4.5:1**; teal accent as large text meets **3:1** |
+| Roles and names | Pass in code | Home, Back, Help, Menu, and each panel button use `accessibilityRole="button"` and an `accessibilityLabel` taken from the button catalog. Destination field is labelled. Captions use `accessibilityLiveRegion="assertive"` |
+| Focus order | Pass in structure | Visual and accessibility order is Home, Back, Help, Menu, then Letters → … → SOS, then the stage / destination field |
+| Visible focus | Partial / designed | Focus color is `#ffe066` on `#0a0a0b` (contrast tested). A real keyboard focus ring was not screen-shot in this environment |
+| Reduced motion | Pass in unit tests | `motionDuration(true, 240)` is `0`, so the sliding panel does not animate when reduce-motion is on |
+| No keyboard trap | Designed | The destination field can confirm or cancel; Home and Help remain in the tab order. Not exercised with a hardware keyboard here |
+| Direct touch + screen reader independence | Designed and unit tested | Direct touch does **not** use react-native-web’s `AccessibilityInfo.isScreenReaderEnabled()` (that API always returns true and used to disable taps). Buttons stay labeled for assistive tech |
+| Captions mirror speech | Pass in the state machine | Every `speak` effect also sets `caption` |
+| Help reachable everywhere | Pass in unit tests | Help and Home work from every screen, including SOS, every camera mode, open lists, panel closed, and a corrupted state |
 
-## Contrast ratios (WCAG 2.2)
+## What was not tested
 
-Measured against the shipped palette in `src/theme.ts`.
+- TalkBack on Android or VoiceOver on iOS
+- A hardware keyboard on the live site
+- A switch-control user
+- Real-device haptic quality or TTS latency
+- Braille display output
+- Zoom (the web demo locks scale so a pinch cannot steal taps; this is an intentional exception, documented in the README)
 
-| Pair | Ratio | AAA normal (7:1) | AAA large (4.5:1) |
-| --- | --- | --- | --- |
-| Text `#e8eaed` on background `#0a0a0b` | 16.42:1 | Yes | Yes |
-| Muted text `#c5cad1` on `#0a0a0b` | 12.01:1 | Yes | Yes |
-| Accent `#2ec4b6` on `#0a0a0b` | 9.13:1 | Yes | Yes |
-| Accent label `#032422` on accent `#2ec4b6` | 7.57:1 | Yes | Yes |
-| Danger `#ff8a8a` on `#0a0a0b` | 8.72:1 | Yes | Yes |
+## Known limits
 
-No small text uses a sub-AAA color pair. The UI is dark and uncluttered: near-black surfaces, silver type, teal only for accents and the Listen control.
-
-## Navigation map
-
-Persistent on every screen: **Help**, **Repeat**, **Back**, **Home**, plus a typed command bar and Listen / Stop.
-
-```
-Home (8 letter groups)
-├─ Tutorial (walk the eight quadrants)
-├─ Letter group (letters + Back / Repeat / Quiz / Reading)
-│  └─ Question (Yes / No / Next / Skip / Repeat / Hint / Reading / Back)
-├─ Numbers (0–4, 5–9, then the same quiz pattern)
-├─ Phrases (greetings, courtesy, needs, then the same quiz pattern)
-├─ Reading mode (large-text finger reading)
-├─ Menu
-│  ├─ Compose (recipient → body → optional photo → read-back → yes to send)
-│  ├─ Settings (rate, speech on/off, incoming-message info, offline info)
-│  ├─ Parent gate → Parent dashboard (local progress only)
-│  └─ Help
-└─ Help (same destinations as Menu, plus a spoken overview)
-```
-
-Spoken shortcuts from anywhere: `home`, `back`, `help`, `repeat`, `tutorial`, `reading`, `numbers`, `phrases`, `compose`, `settings`, `parent`, `letters`, quadrant names, textures, and letter groups.
-
-## Screen-by-screen notes
-
-- **Home:** Announces the 2×4 layout, spatial hints (left/right in headphones), and the command set. Quadrants are the only primary targets.
-- **Tutorial:** Next (or a double tap) walks each quadrant with sound, haptic, position, and texture.
-- **Group / quiz / numbers / phrases:** Action quadrants stay in consistent slots (back, repeat, quiz or reading) so muscle memory carries over.
-- **Reading:** Oversized words, haptic word signatures as the primary channel, optional speech. Persistent nav remains.
-- **Compose:** Fully spoken. Photo descriptions are confirmed before attach. Send is blocked until an explicit yes after read-back.
-- **Parent gate / dashboard:** Math gate first. Dashboard speaks streaks, time, and accuracy. Data never leaves the device.
-- **Settings:** Incoming-message path is honest per platform (Android permission + consent, iOS Announce Notifications guidance).
-
-## Remaining limits (not treated as audit failures)
-
-These are platform or product limits documented in the README, not missed labels:
-
-- Speech recognition and the Android notification reader need a dev or production build.
-- iOS cannot let this app read SMS or iMessage.
-- iOS haptics only approximate Morse timings.
-- Spatial audio is stereo, not HRTF.
-- Refreshable Braille is mediated by VoiceOver or TalkBack.
+The web demo is voice-first. If speech synthesis is missing, captions still appear and the app says so. Camera, location, and microphone permission denials have spoken fallbacks and never crash the session. Home and Help remain available after every error.
